@@ -30,14 +30,22 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> {})  // 启用 CORS
+                .cors(cors -> {})
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()  // 放行预检请求
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/user/login").permitAll()
                         .requestMatchers("/test/**").permitAll()
                         .requestMatchers("/upload/**").permitAll()
                         .requestMatchers("/file/upload").permitAll()
+                        .requestMatchers("/user/register").permitAll()
+                        // 用户端公开接口
+                        .requestMatchers("/article/list").permitAll()
+                        .requestMatchers("/article/detail/**").permitAll()
+                        .requestMatchers("/comment/list/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/comment").permitAll()
+                        .requestMatchers("/category/list").permitAll()
+                        .requestMatchers("/tag/list").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

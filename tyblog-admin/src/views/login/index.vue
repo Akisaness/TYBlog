@@ -21,18 +21,17 @@
               @keyup.enter="handleLogin"
           />
         </el-form-item>
-        <el-form-item>
-          <el-button
-              type="primary"
-              size="large"
-              class="login-btn"
-              :loading="loading"
-              @click="handleLogin"
-          >
-            登录
-          </el-button>
-        </el-form-item>
       </el-form>
+      <el-button
+          type="primary"
+          size="large"
+          class="login-btn"
+          :loading="loading"
+          @click="handleLogin"
+      >
+        管理员登录
+      </el-button>
+      <p class="tip">普通用户请访问前台登录</p>
     </el-card>
   </div>
 </template>
@@ -43,7 +42,7 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { User, Lock } from '@element-plus/icons-vue'
 import request from '@/utils/request'
-import {ElMessage} from 'element-plus'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -56,8 +55,8 @@ const form = reactive({
 })
 
 const rules = {
-  username: [{required: true, message: '请输入用户名', trigger: 'blur'}],
-  password: [{required: true, message: '请输入密码', trigger: 'blur'}]
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
 const handleLogin = async () => {
@@ -65,6 +64,13 @@ const handleLogin = async () => {
   loading.value = true
   try {
     const res = await request.post('/user/login', form)
+
+    // 检查是否是管理员
+    if (res.role !== 'ROLE_ADMIN') {
+      ElMessage.error('无权访问管理后台')
+      return
+    }
+
     userStore.setToken(res.token)
     ElMessage.success('登录成功')
     router.push('/')
@@ -98,5 +104,12 @@ const handleLogin = async () => {
 
 .login-btn {
   width: 100%;
+}
+
+.tip {
+  text-align: center;
+  color: #909399;
+  font-size: 14px;
+  margin-top: 20px;
 }
 </style>
