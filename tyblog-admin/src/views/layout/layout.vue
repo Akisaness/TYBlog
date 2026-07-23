@@ -1,7 +1,7 @@
 <template>
   <el-container class="layout-container">
     <el-aside width="200px" class="sidebar">
-      <div class="logo">TYblog</div>
+      <div class="logo">TYBlog</div>
       <el-menu
           :default-active="route.path"
           router
@@ -59,6 +59,7 @@
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { ElMessage } from 'element-plus'
+import {ArrowDown, ChatDotRound, Document, Folder, HomeFilled, PriceTag} from "@element-plus/icons-vue";
 
 const route = useRoute()
 const router = useRouter()

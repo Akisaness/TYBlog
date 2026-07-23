@@ -7,18 +7,18 @@ const router = createRouter({
     {
       path: '/login',
       name: 'Login',
-      component: () => import('@/views/login/index.vue')
+      component: () => import('@/views/login/login.vue')
     },
     {
       path: '/',
-      component: () => import('@/views/layout/index.vue'),
+      component: () => import('@/views/layout/layout.vue'),
       redirect: '/dashboard',
       children: [
-        { path: 'dashboard', component: () => import('@/views/dashboard/index.vue') },
-        { path: 'article', component: () => import('@/views/article/index.vue') },
-        { path: 'category', component: () => import('@/views/category/index.vue') },
+        { path: 'dashboard', component: () => import('@/views/dashboard/dashboard.vue') },
+        { path: 'article', component: () => import('@/views/article/article.vue') },
+        { path: 'category', component: () => import('@/views/category/category.vue') },
         { path: 'tag', component: () => import('@/views/tag/index.vue') },
-        { path: 'comment', component: () => import('@/views/comment/index.vue') }
+        { path: 'comment', component: () => import('@/views/comment/comment.vue') }
       ]
     }
   ]
