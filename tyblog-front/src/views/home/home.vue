@@ -30,13 +30,13 @@
             @click="goToDetail(item.id)"
         >
           <div class="article-cover" v-if="item.cover">
-            <img :src="item.cover" :alt="item.title" />
+            <img :src="getImageUrl(item.cover)" :alt="item.title" />
           </div>
           <div class="article-info">
             <h2 class="article-title">{{ item.title }}</h2>
             <p class="article-summary">{{ item.summary }}</p>
             <div class="article-meta">
-              <span class="category">分类 {{ item.categoryId }}</span>
+              <span class="category">{{ item.categoryName || '分类 ' + item.categoryId }}</span>
               <span class="views">
                 <el-icon><View /></el-icon> {{ item.viewCount }}
               </span>
@@ -86,6 +86,12 @@ const query = reactive({
   pageSize: 10,
   status: 1
 })
+
+const getImageUrl = (url) => {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return 'http://localhost:8080' + (url.startsWith('/') ? url : '/' + url)
+}
 
 const formatDate = (date) => {
   return date ? new Date(date).toLocaleDateString('zh-CN') : ''

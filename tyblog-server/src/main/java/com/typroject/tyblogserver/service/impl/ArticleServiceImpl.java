@@ -10,14 +10,20 @@ import com.typroject.tyblogapi.vo.ArticleVO;
 import com.typroject.tyblogcore.exception.BusinessException;
 import com.typroject.tyblogcore.result.ResultCode;
 import com.typroject.tyblogserver.entity.Article;
+import com.typroject.tyblogserver.entity.Category;
 import com.typroject.tyblogserver.mapper.ArticleMapper;
+import com.typroject.tyblogserver.mapper.CategoryMapper;
 import com.typroject.tyblogserver.service.IArticleService;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> implements IArticleService {
+
+    @Autowired
+    private CategoryMapper categoryMapper;
 
     @Override
     public void create(ArticleDTO dto) {
@@ -48,8 +54,20 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         if (article == null) {
             throw new BusinessException(ResultCode.ARTICLE_NOT_FOUND);
         }
+
+        // 浏览量 +1
+        article.setViewCount(article.getViewCount() + 1);
+        updateById(article);
+
         ArticleVO vo = new ArticleVO();
         BeanUtils.copyProperties(article, vo);
+
+        // 查询分类名称
+        Category category = categoryMapper.selectById(article.getCategoryId());
+        if (category != null) {
+            vo.setCategoryName(category.getName());
+        }
+
         return vo;
     }
 
@@ -87,6 +105,13 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         return articlePage.convert(article -> {
             ArticleVO vo = new ArticleVO();
             BeanUtils.copyProperties(article, vo);
+
+            // 查询分类名称
+            Category category = categoryMapper.selectById(article.getCategoryId());
+            if (category != null) {
+                vo.setCategoryName(category.getName());
+            }
+
             return vo;
         });
     }

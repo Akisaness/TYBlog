@@ -20,11 +20,11 @@
         <h1 class="title">{{ article.title }}</h1>
         <div class="meta">
           <span>{{ formatDate(article.createTime) }}</span>
-          <span>分类 {{ article.categoryId }}</span>
+          <span>{{ article.categoryName || '分类 ' + article.categoryId }}</span>
           <span>浏览 {{ article.viewCount }}</span>
         </div>
         <div class="cover" v-if="article.cover">
-          <img :src="article.cover" :alt="article.title" />
+          <img :src="getImageUrl(article.cover)" :alt="article.title" />
         </div>
         <div class="content" v-html="renderMarkdown(article.content)"></div>
       </article>
@@ -103,6 +103,12 @@ const md = new MarkdownIt({
     return ''
   }
 })
+
+const getImageUrl = (url) => {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return 'http://localhost:8080' + (url.startsWith('/') ? url : '/' + url)
+}
 
 const formatDate = (date) => {
   return date ? new Date(date).toLocaleString('zh-CN') : ''
