@@ -17,7 +17,7 @@ const router = createRouter({
         { path: 'dashboard', component: () => import('@/views/dashboard/dashboard.vue') },
         { path: 'article', component: () => import('@/views/article/article.vue') },
         { path: 'category', component: () => import('@/views/category/category.vue') },
-        { path: 'tag', component: () => import('@/views/tag/index.vue') },
+        { path: 'tag', component: () => import('@/views/tag/tag.vue') },
         { path: 'comment', component: () => import('@/views/comment/comment.vue') }
       ]
     }
