@@ -64,7 +64,8 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { User, Lock, ArrowLeft } from '@element-plus/icons-vue'
-import axios from 'axios'
+//import axios from 'axios'
+import request from '@/utils/request'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
@@ -106,7 +107,8 @@ const handleSubmit = async () => {
   try {
     if (isLogin.value) {
       // 登录
-      const res = await axios.post('http://localhost:8080/user/login', {
+      /*const res = await axios.post('http://localhost:8080/user/login', */
+      const res = await request.post('/user/login',{
         username: form.username,
         password: form.password
       })
@@ -118,7 +120,8 @@ const handleSubmit = async () => {
       router.push('/')
     } else {
       // 注册
-      await axios.post('http://localhost:8080/user/register', {
+      /*await axios.post('http://localhost:8080/user/register',*/
+      const res = await request.post('/user/register',{
         username: form.username,
         password: form.password
       })

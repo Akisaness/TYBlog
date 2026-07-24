@@ -48,7 +48,13 @@
         <!-- 发表评论 -->
         <div class="comment-form">
           <template v-if="isLogin">
-            <p class="comment-user">发表评论（{{ username }}）</p>
+            <p class="comment-user">
+              发表评论（{{ username }}）
+              <span v-if="replyTo" class="reply-info">
+          回复：{{ replyTo.nickname }}
+          <el-button link @click="cancelReply">取消</el-button>
+        </span>
+            </p>
             <el-input
                 v-model="commentForm.content"
                 type="textarea"
@@ -56,7 +62,7 @@
                 placeholder="写下你的评论..."
             />
             <el-button type="primary" @click="submitComment" style="margin-top: 10px">
-              发表评论
+              {{ replyTo ? '回复' : '发表评论' }}
             </el-button>
           </template>
           <el-button v-else type="primary" @click="openLogin">
@@ -64,15 +70,16 @@
           </el-button>
         </div>
 
-        <!-- 评论列表 -->
-        <div class="comment-list">
-          <div v-for="item in commentList" :key="item.id" class="comment-item">
-            <div class="comment-header">
-              <span class="nickname">{{ item.nickname }}</span>
-              <span class="time">{{ formatDate(item.createTime) }}</span>
-            </div>
-            <p class="comment-content">{{ item.content }}</p>
-          </div>
+        <!-- 评论列表（树形） -->
+        <div class="comment-list" v-if="commentList.length">
+          <CommentTree
+              :comments="commentList"
+              :is-login="isLogin"
+              @reply="setReply"
+          />
+        </div>
+        <div v-else class="no-comment">
+          暂无评论，快来抢沙发吧~
         </div>
       </section>
     </main>
@@ -85,11 +92,13 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+//import axios from 'axios'
+import request from '@/utils/request'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
 import LoginModal from '@/components/LoginModal.vue'
+import CommentTree from '@/components/CommentTree.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -98,6 +107,7 @@ const commentList = ref([])
 const isLogin = ref(false)
 const username = ref('')
 const loginModal = ref()
+const replyTo = ref(null)  // 当前回复的评论
 
 const commentForm = ref({
   articleId: route.params.id,
@@ -157,28 +167,39 @@ const logout = () => {
 }
 
 const fetchArticle = async () => {
-  const res = await axios.get(`http://localhost:8080/article/detail/${route.params.id}`)
-  article.value = res.data.data
+  /*const res = await axios.get(`http://localhost:8080/article/detail/${route.params.id}`)
+  article.value = res.data.data*/
+  const res = await request.get(`/article/detail/${route.params.id}`)
+  article.value = res
 }
 
 const fetchComments = async () => {
-  const res = await axios.get(`http://localhost:8080/comment/list/${route.params.id}`)
-  commentList.value = res.data.data
+  /*const res = await axios.get(`http://localhost:8080/comment/list/${route.params.id}`)
+  commentList.value = res.data.data*/
+  const res = await request.get(`/comment/list/${route.params.id}`)
+  commentList.value = res
+}
+
+const setReply = (comment) => {
+  replyTo.value = comment
+  commentForm.value.parentId = comment.id
+}
+
+const cancelReply = () => {
+  replyTo.value = null
+  commentForm.value.parentId = 0
 }
 
 const submitComment = async () => {
-  if (!commentForm.value.content) {
-    alert('请输入评论内容')
+  if (!commentForm.value.content.trim()) {
+    ElMessage.warning('请输入评论内容')
     return
   }
 
-  const token = localStorage.getItem('token')
-  await axios.post('http://localhost:8080/comment', commentForm.value, {
-    headers: token ? { Authorization: 'Bearer ' + token } : {}
-  })
-
-  alert('评论成功')
+  await request.post('/comment', commentForm.value)
+  ElMessage.success(replyTo.value ? '回复成功' : '评论成功')
   commentForm.value.content = ''
+  cancelReply()
   fetchComments()
 }
 

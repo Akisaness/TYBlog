@@ -70,9 +70,11 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+//import axios from 'axios'
+import request from '@/utils/request'
 import { View } from '@element-plus/icons-vue'
 import LoginModal from '@/components/LoginModal.vue'
+import { useRoute } from 'vue-router'
 
 const router = useRouter()
 const articleList = ref([])
@@ -80,11 +82,14 @@ const total = ref(0)
 const isLogin = ref(false)
 const username = ref('')
 const loginModal = ref()
+const route = useRoute()
 
 const query = reactive({
   pageNum: 1,
   pageSize: 10,
-  status: 1
+  status: 1,
+  categoryId: null,  // ← 新增
+  tagId: null        //
 })
 
 const getImageUrl = (url) => {
@@ -123,9 +128,12 @@ const logout = () => {
 }
 
 const fetchList = async () => {
-  const res = await axios.get('http://localhost:8080/article/list', { params: query })
+  /*const res = await axios.get('http://localhost:8080/article/list', { params: query })
   articleList.value = res.data.data.records
-  total.value = res.data.data.total
+  total.value = res.data.data.total*/
+  const res = await request.get('/article/list', { params: query })
+  articleList.value = res.records
+  total.value = res.total
 }
 
 const goToDetail = (id) => {
@@ -133,6 +141,8 @@ const goToDetail = (id) => {
 }
 
 onMounted(() => {
+  query.categoryId = route.query.categoryId ? Number(route.query.categoryId) : null
+  query.tagId = route.query.tagId ? Number(route.query.tagId) : null  // ← 新增
   checkLogin()
   fetchList()
 })

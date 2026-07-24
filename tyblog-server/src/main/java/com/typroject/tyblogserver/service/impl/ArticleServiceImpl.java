@@ -123,6 +123,12 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
             wrapper.like(Article::getTitle, query.getKeyword());
         }
 
+        // ← 新增：按标签筛选
+        if (query.getTagId() != null) {
+            wrapper.inSql(Article::getId,
+                    "SELECT article_id FROM tb_article_tag WHERE tag_id = " + query.getTagId());
+        }
+
         wrapper.orderByDesc(Article::getIsTop, Article::getCreateTime);
 
         IPage<Article> articlePage = page(page, wrapper);
@@ -136,7 +142,6 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
                 vo.setCategoryName(category.getName());
             }
 
-            // 查询关联标签
             vo.setTagList(getArticleTags(article.getId()));
 
             return vo;
