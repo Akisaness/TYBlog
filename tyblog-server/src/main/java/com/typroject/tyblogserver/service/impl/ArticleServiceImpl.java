@@ -10,6 +10,7 @@ import com.typroject.tyblogapi.vo.ArticleVO;
 import com.typroject.tyblogapi.vo.TagVO;
 import com.typroject.tyblogcore.exception.BusinessException;
 import com.typroject.tyblogcore.result.ResultCode;
+import com.typroject.tyblogcore.util.RedisUtil;
 import com.typroject.tyblogserver.entity.Article;
 import com.typroject.tyblogserver.entity.ArticleTag;
 import com.typroject.tyblogserver.entity.Category;
@@ -25,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,11 +37,16 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
     private final CategoryMapper categoryMapper;
     private final ArticleTagMapper articleTagMapper;
     private final TagMapper tagMapper;
+    private final RedisUtil redisUtil;
 
-    public ArticleServiceImpl(CategoryMapper categoryMapper, ArticleTagMapper articleTagMapper, TagMapper tagMapper) {
+    public ArticleServiceImpl(CategoryMapper categoryMapper,
+                              ArticleTagMapper articleTagMapper,
+                              TagMapper tagMapper,
+                              RedisUtil redisUtil) {
         this.categoryMapper = categoryMapper;
         this.articleTagMapper = articleTagMapper;
         this.tagMapper = tagMapper;
+        this.redisUtil = redisUtil;
     }
 
     @Override
@@ -76,12 +84,18 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
             throw new BusinessException(ResultCode.ARTICLE_NOT_FOUND);
         }
 
-        // 浏览量 +1
-        article.setViewCount(article.getViewCount() + 1);
-        updateById(article);
+        // Redis 浏览量 +1
+        redisUtil.incrementArticleView(id);
+        redisUtil.incrementTodayView(id);
+        String today = LocalDate.now().format(DateTimeFormatter.ISO_DATE);
+        redisUtil.incrementDailyView(id, today);
 
         ArticleVO vo = new ArticleVO();
         BeanUtils.copyProperties(article, vo);
+
+        // 使用 Redis 浏览量（如果 Redis 有值，否则用数据库值）
+        Long redisView = redisUtil.getArticleView(id);
+        vo.setViewCount(redisView > 0 ? redisView.intValue() : article.getViewCount());
 
         // 查询分类名称
         Category category = categoryMapper.selectById(article.getCategoryId());

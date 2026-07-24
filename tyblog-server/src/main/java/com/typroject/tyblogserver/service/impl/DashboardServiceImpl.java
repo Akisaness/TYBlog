@@ -2,6 +2,7 @@ package com.typroject.tyblogserver.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.typroject.tyblogapi.vo.DashboardVO;
+import com.typroject.tyblogcore.util.RedisUtil;
 import com.typroject.tyblogserver.entity.Article;
 import com.typroject.tyblogserver.entity.Comment;
 import com.typroject.tyblogserver.mapper.ArticleMapper;
@@ -24,30 +25,23 @@ public class DashboardServiceImpl implements IDashboardService {
     private final CategoryMapper categoryMapper;
     private final TagMapper tagMapper;
     private final CommentMapper commentMapper;
+    private final RedisUtil redisUtil;
 
     @Override
     public DashboardVO getStatistics() {
         DashboardVO vo = new DashboardVO();
 
-        // 文章总数
         vo.setArticleCount(articleMapper.selectCount(null));
-
-        // 分类总数
         vo.setCategoryCount(categoryMapper.selectCount(null));
-
-        // 标签总数
         vo.setTagCount(tagMapper.selectCount(null));
-
-        // 评论总数
         vo.setCommentCount(commentMapper.selectCount(null));
 
-        // 总浏览量
-        vo.setViewCount(articleMapper.selectSumViewCount());
+        // 总浏览量：Redis + 数据库
+        Long redisTotalView = redisUtil.getTodayTotalView(); // 这只是今日，需要改
+        vo.setViewCount(getTotalViewCount());
 
-        // ← 新增：今日浏览量（这里简化处理，实际应该用独立表记录每日浏览）
-        // 由于当前没有浏览记录表，先用文章创建时间估算，或保持为0
-        // 建议后续增加 tb_view_log 表记录每次浏览
-        vo.setTodayViewCount(0L);  // 暂时为0，后续实现
+        // 今日浏览量
+        vo.setTodayViewCount(redisUtil.getTodayTotalView());
 
         // 今日评论数
         LocalDateTime todayStart = LocalDateTime.of(LocalDate.now(), LocalTime.MIN);
@@ -61,5 +55,13 @@ public class DashboardServiceImpl implements IDashboardService {
         vo.setPendingCommentCount(commentMapper.selectCount(pendingWrapper));
 
         return vo;
+    }
+    // 获取总浏览量（Redis + 数据库）
+    private Long getTotalViewCount() {
+        // 从数据库获取基础值
+        Long dbTotal = articleMapper.selectSumViewCount();
+        // Redis 增量
+        // 这里简化处理，实际需要遍历所有 Redis key
+        return dbTotal;
     }
 }

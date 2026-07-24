@@ -1,0 +1,66 @@
+package com.typroject.tyblogcore.util;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+@Component
+@RequiredArgsConstructor
+public class RedisUtil {
+
+    private final RedisTemplate<String, String> redisTemplate;
+
+    // 文章总浏览量 +1
+    public void incrementArticleView(Long articleId) {
+        String key = "article:view:" + articleId;
+        redisTemplate.opsForValue().increment(key);
+    }
+
+    // 获取文章总浏览量
+    public Long getArticleView(Long articleId) {
+        String key = "article:view:" + articleId;
+        String value = redisTemplate.opsForValue().get(key);
+        return value == null ? 0L : Long.parseLong(value);
+    }
+
+    // 今日浏览量 +1
+    public void incrementTodayView(Long articleId) {
+        String key = "article:view:today";
+        redisTemplate.opsForHash().increment(key, String.valueOf(articleId), 1);
+    }
+
+    // 获取今日总浏览量
+    public Long getTodayTotalView() {
+        String key = "article:view:today";
+        Map<Object, Object> entries = redisTemplate.opsForHash().entries(key);
+        return entries.values().stream()
+                .mapToLong(v -> Long.parseLong((String) v))
+                .sum();
+    }
+
+    // 记录到每日历史
+    public void incrementDailyView(Long articleId, String date) {
+        String key = "article:view:date:" + date;
+        redisTemplate.opsForHash().increment(key, String.valueOf(articleId), 1);
+    }
+
+    // 获取指定日期浏览量
+    public Long getDailyView(String date) {
+        String key = "article:view:date:" + date;
+        Map<Object, Object> entries = redisTemplate.opsForHash().entries(key);
+        return entries.values().stream()
+                .mapToLong(v -> Long.parseLong((String) v))
+                .sum();
+    }
+
+    // 设置过期时间（每日数据保留30天）
+    public void expireDailyView(String date, long days) {
+        String key = "article:view:date:" + date;
+        redisTemplate.expire(key, days, TimeUnit.DAYS);
+    }
+}
