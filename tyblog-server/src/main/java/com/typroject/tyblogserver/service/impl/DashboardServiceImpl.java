@@ -2,6 +2,7 @@ package com.typroject.tyblogserver.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.typroject.tyblogapi.vo.DashboardVO;
+import com.typroject.tyblogapi.vo.ViewTrendVO;
 import com.typroject.tyblogcore.util.RedisUtil;
 import com.typroject.tyblogserver.entity.Article;
 import com.typroject.tyblogserver.entity.Comment;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -63,5 +66,21 @@ public class DashboardServiceImpl implements IDashboardService {
         // Redis 增量
         // 这里简化处理，实际需要遍历所有 Redis key
         return dbTotal;
+    }
+
+    @Override
+    public ViewTrendVO getViewTrend() {
+        ViewTrendVO vo = new ViewTrendVO();
+        List<String> dates = redisUtil.getLast7Days();
+        List<Long> viewCounts = new ArrayList<>();
+
+        for (String date : dates) {
+            Long count = redisUtil.getDailyView(date);
+            viewCounts.add(count);
+        }
+
+        vo.setDates(dates);
+        vo.setViewCounts(viewCounts);
+        return vo;
     }
 }

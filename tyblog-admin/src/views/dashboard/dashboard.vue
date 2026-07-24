@@ -131,6 +131,12 @@ use([
 
 const router = useRouter()
 const statistics = ref({})
+const trendData = ref({
+  dates: [],
+  viewCounts: []
+})
+
+
 
 // 统计卡片配置
 const statCards = [
@@ -219,7 +225,7 @@ const categoryChartOption = computed(() => {
   }
 })
 
-// 趋势图表配置
+/*// 趋势图表配置
 const trendChartOption = computed(() => {
   const days = []
   const articleData = []
@@ -285,14 +291,44 @@ const trendChartOption = computed(() => {
       }
     ]
   }
+})*/
+// 趋势图表配置
+const trendChartOption = computed(() => {
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['浏览量'], top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: trendData.value.dates.map(d => d.substring(5)) // 只显示 MM-dd
+    },
+    yAxis: { type: 'value' },
+    series: [{
+      name: '浏览量',
+      type: 'line',
+      smooth: true,
+      data: trendData.value.viewCounts,
+      areaStyle: { opacity: 0.1, color: '#409eff' },
+      itemStyle: { color: '#409eff' }
+    }]
+  }
 })
+
+const fetchTrend = async () => {
+  const res = await request.get('/dashboard/trend')
+  trendData.value = res
+}
 
 const fetchStatistics = async () => {
   const res = await request.get('/dashboard/statistics')
   statistics.value = res
 }
 
-onMounted(fetchStatistics)
+onMounted(() => {
+  fetchStatistics()
+  fetchTrend()
+})
 </script>
 
 <style scoped>

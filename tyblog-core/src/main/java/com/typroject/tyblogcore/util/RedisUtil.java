@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -62,5 +64,21 @@ public class RedisUtil {
     public void expireDailyView(String date, long days) {
         String key = "article:view:date:" + date;
         redisTemplate.expire(key, days, TimeUnit.DAYS);
+    }
+
+    // 获取指定日期各文章的浏览量
+    public Map<Object, Object> getDailyArticleViews(String date) {
+        String key = "article:view:date:" + date;
+        return redisTemplate.opsForHash().entries(key);
+    }
+
+    // 获取近7天日期列表
+    public List<String> getLast7Days() {
+        List<String> days = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (int i = 6; i >= 0; i--) {
+            days.add(today.minusDays(i).format(DateTimeFormatter.ISO_DATE));
+        }
+        return days;
     }
 }
