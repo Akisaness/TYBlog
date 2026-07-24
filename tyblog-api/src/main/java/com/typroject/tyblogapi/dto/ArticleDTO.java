@@ -2,6 +2,8 @@ package com.typroject.tyblogapi.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ArticleDTO {
     private Long id;
@@ -10,6 +12,7 @@ public class ArticleDTO {
     private String content;
     private String cover;
     private Long categoryId;
-    private Integer status;  // 0-草稿 1-已发布
-    private Integer isTop;     // 0-否 1-是
+    private Integer status;
+    private Integer isTop;
+    private List<Long> tagIds;  // ← 新增：标签ID列表
 }

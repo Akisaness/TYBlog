@@ -186,6 +186,23 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-col :span="8">
+          <el-form-item label="标签">
+            <el-select
+                v-model="form.tagIds"
+                multiple
+                style="width: 100%"
+                placeholder="选择标签"
+            >
+              <el-option
+                  v-for="item in tagOptions"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
         <el-row :gutter="20">
           <el-col :span="8">
             <el-form-item label="分类">
@@ -249,6 +266,16 @@ const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const formRef = ref()
 const categoryOptions = ref([])
+const tagOptions = ref([])
+
+const fetchTagList = async () => {
+  try {
+    const res = await request.get('/tag/list')
+    tagOptions.value = res
+  } catch (error) {
+    console.error(error)
+  }
+}
 
 const query = reactive({
   pageNum: 1,
@@ -292,6 +319,7 @@ const resetForm = () => {
   form.categoryId = categoryOptions.value[0]?.id || 1
   form.status = 0
   form.isTop = 0
+  form.tagIds = []
 }
 
 // 文件上传相关方法
@@ -363,6 +391,8 @@ const handleEdit = (row) => {
   form.status = Number(row.status)
   form.isTop = Number(row.isTop)
   form.categoryId = Number(row.categoryId)
+  // 如果有 tagList，提取 tagIds
+  form.tagIds = row.tagList ? row.tagList.map(t => t.id) : []
   dialogTitle.value = '编辑文章'
   dialogVisible.value = true
 }
@@ -394,6 +424,7 @@ const handleDelete = async (id) => {
 
 onMounted(() => {
   fetchCategoryList()
+  fetchTagList()
   fetchList()
 })
 </script>

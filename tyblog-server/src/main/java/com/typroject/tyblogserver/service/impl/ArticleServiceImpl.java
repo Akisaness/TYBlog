@@ -7,45 +7,66 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.typroject.tyblogapi.dto.ArticleDTO;
 import com.typroject.tyblogapi.dto.ArticleQueryDTO;
 import com.typroject.tyblogapi.vo.ArticleVO;
+import com.typroject.tyblogapi.vo.TagVO;
 import com.typroject.tyblogcore.exception.BusinessException;
 import com.typroject.tyblogcore.result.ResultCode;
 import com.typroject.tyblogserver.entity.Article;
+import com.typroject.tyblogserver.entity.ArticleTag;
 import com.typroject.tyblogserver.entity.Category;
+import com.typroject.tyblogserver.entity.Tag;
 import com.typroject.tyblogserver.mapper.ArticleMapper;
+import com.typroject.tyblogserver.mapper.ArticleTagMapper;
 import com.typroject.tyblogserver.mapper.CategoryMapper;
+import com.typroject.tyblogserver.mapper.TagMapper;
 import com.typroject.tyblogserver.service.IArticleService;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> implements IArticleService {
 
-    @Autowired
-    private CategoryMapper categoryMapper;
+    private final CategoryMapper categoryMapper;
+    private final ArticleTagMapper articleTagMapper;
+    private final TagMapper tagMapper;
+
+    public ArticleServiceImpl(CategoryMapper categoryMapper, ArticleTagMapper articleTagMapper, TagMapper tagMapper) {
+        this.categoryMapper = categoryMapper;
+        this.articleTagMapper = articleTagMapper;
+        this.tagMapper = tagMapper;
+    }
 
     @Override
+    @Transactional
     public void create(ArticleDTO dto) {
         Article article = new Article();
         BeanUtils.copyProperties(dto, article);
         article.setId(null);
         article.setViewCount(0);
         save(article);
+
+        // 保存标签关联
+        saveArticleTags(article.getId(), dto.getTagIds());
     }
 
     @Override
+    @Transactional
     public void update(ArticleDTO dto) {
         Article article = super.getById(dto.getId());
         if (article == null) {
             throw new BusinessException(ResultCode.ARTICLE_NOT_FOUND);
         }
-        //System.out.println("更新前 status: " + article.getStatus() + ", isTop: " + article.getIsTop());
         BeanUtils.copyProperties(dto, article);
-        //System.out.println("更新后 status: " + article.getStatus() + ", isTop: " + article.getIsTop());
-        //boolean result = updateById(article);
-        //System.out.println("更新结果: " + result);
         updateById(article);
+
+        // 更新标签关联：先删除旧关联，再添加新关联
+        deleteArticleTags(article.getId());
+        saveArticleTags(article.getId(), dto.getTagIds());
     }
 
     @Override
@@ -68,6 +89,9 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
             vo.setCategoryName(category.getName());
         }
 
+        // 查询关联标签
+        vo.setTagList(getArticleTags(article.getId()));
+
         return vo;
     }
 
@@ -77,6 +101,8 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         if (article == null) {
             throw new BusinessException(ResultCode.ARTICLE_NOT_FOUND);
         }
+        // 删除标签关联
+        deleteArticleTags(id);
         removeById(id);
     }
 
@@ -101,18 +127,57 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
 
         IPage<Article> articlePage = page(page, wrapper);
 
-        // 转换 Article → ArticleVO
         return articlePage.convert(article -> {
             ArticleVO vo = new ArticleVO();
             BeanUtils.copyProperties(article, vo);
 
-            // 查询分类名称
             Category category = categoryMapper.selectById(article.getCategoryId());
             if (category != null) {
                 vo.setCategoryName(category.getName());
             }
 
+            // 查询关联标签
+            vo.setTagList(getArticleTags(article.getId()));
+
             return vo;
         });
+    }
+
+    // ========== 私有方法 ==========
+
+    private void saveArticleTags(Long articleId, List<Long> tagIds) {
+        if (CollectionUtils.isEmpty(tagIds)) {
+            return;
+        }
+        for (Long tagId : tagIds) {
+            ArticleTag articleTag = new ArticleTag();
+            articleTag.setArticleId(articleId);
+            articleTag.setTagId(tagId);
+            articleTagMapper.insert(articleTag);
+        }
+    }
+
+    private void deleteArticleTags(Long articleId) {
+        LambdaQueryWrapper<ArticleTag> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ArticleTag::getArticleId, articleId);
+        articleTagMapper.delete(wrapper);
+    }
+
+    private List<TagVO> getArticleTags(Long articleId) {
+        LambdaQueryWrapper<ArticleTag> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ArticleTag::getArticleId, articleId);
+        List<ArticleTag> articleTags = articleTagMapper.selectList(wrapper);
+
+        if (CollectionUtils.isEmpty(articleTags)) {
+            return null;
+        }
+
+        return articleTags.stream().map(at -> {
+            Tag tag = tagMapper.selectById(at.getTagId());
+            if (tag == null) return null;
+            TagVO vo = new TagVO();
+            BeanUtils.copyProperties(tag, vo);
+            return vo;
+        }).filter(t -> t != null).collect(Collectors.toList());
     }
 }

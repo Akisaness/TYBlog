@@ -23,6 +23,18 @@
           <span>{{ article.categoryName || '分类 ' + article.categoryId }}</span>
           <span>浏览 {{ article.viewCount }}</span>
         </div>
+        <div class="tags" v-if="article.tagList && article.tagList.length">
+          <el-tag
+              v-for="tag in article.tagList"
+              :key="tag.id"
+              :color="tag.color"
+              effect="dark"
+              size="small"
+              style="margin-right: 8px"
+          >
+            {{ tag.name }}
+          </el-tag>
+        </div>
         <div class="cover" v-if="article.cover">
           <img :src="getImageUrl(article.cover)" :alt="article.title" />
         </div>
