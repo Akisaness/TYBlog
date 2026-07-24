@@ -2,7 +2,7 @@
   <div class="home-page">
     <!-- 头部 -->
     <header class="header">
-      <div class="logo">TYblog</div>
+      <div class="logo" @click="router.go(0)">TYblog</div>
       <nav class="nav">
         <router-link to="/">首页</router-link>
         <router-link to="/category">分类</router-link>
@@ -170,6 +170,7 @@ onMounted(() => {
   font-size: 24px;
   font-weight: bold;
   color: #333;
+  cursor: pointer;
 }
 
 .nav a {

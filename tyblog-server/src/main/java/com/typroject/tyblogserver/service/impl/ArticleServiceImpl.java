@@ -20,11 +20,13 @@ import com.typroject.tyblogserver.mapper.ArticleTagMapper;
 import com.typroject.tyblogserver.mapper.CategoryMapper;
 import com.typroject.tyblogserver.mapper.TagMapper;
 import com.typroject.tyblogserver.service.IArticleService;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -32,21 +34,35 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> implements IArticleService {
 
     private final CategoryMapper categoryMapper;
     private final ArticleTagMapper articleTagMapper;
     private final TagMapper tagMapper;
     private final RedisUtil redisUtil;
+    private final ArticleMapper articleMapper;
 
     public ArticleServiceImpl(CategoryMapper categoryMapper,
                               ArticleTagMapper articleTagMapper,
                               TagMapper tagMapper,
-                              RedisUtil redisUtil) {
+                              RedisUtil redisUtil,
+                              ArticleMapper articleMapper) {
         this.categoryMapper = categoryMapper;
         this.articleTagMapper = articleTagMapper;
         this.tagMapper = tagMapper;
         this.redisUtil = redisUtil;
+        this.articleMapper = articleMapper;
+    }
+
+    @PostConstruct
+    public void init() {
+        // 启动时将所有文章浏览量加载到 Redis
+        List<Article> articles = articleMapper.selectList(null);
+        for (Article article : articles) {
+            redisUtil.initArticleView(article.getId(), (long) article.getViewCount());
+        }
+        log.info("加载 {} 篇文章浏览量到 Redis", articles.size());
     }
 
     @Override
@@ -119,6 +135,7 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         deleteArticleTags(id);
         removeById(id);
     }
+
 
     @Override
     public IPage<ArticleVO> list(ArticleQueryDTO query) {

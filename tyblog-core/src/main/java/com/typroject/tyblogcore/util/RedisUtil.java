@@ -81,4 +81,23 @@ public class RedisUtil {
         }
         return days;
     }
+
+    // 获取文章今日浏览量（从 article:view:today）
+    public Long getTodayArticleView(Long articleId) {
+        String key = "article:view:today";
+        Object value = redisTemplate.opsForHash().get(key, String.valueOf(articleId));
+        return value == null ? 0L : Long.parseLong((String) value);
+    }
+
+    // 清空文章今日浏览量
+    public void clearTodayArticleView(Long articleId) {
+        String key = "article:view:today";
+        redisTemplate.opsForHash().delete(key, String.valueOf(articleId));
+    }
+
+    // 初始化文章累计浏览量（启动时从数据库加载）
+    public void initArticleView(Long articleId, Long viewCount) {
+        String key = "article:view:" + articleId;
+        redisTemplate.opsForValue().set(key, String.valueOf(viewCount));
+    }
 }

@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -26,30 +27,26 @@ public class ViewSyncJob {
     public void syncViewCount() {
         log.info("开始同步浏览量到数据库...");
 
-        // 获取所有文章浏览量 key
-        Set<String> keys = redisTemplate.keys("article:view:*");
-        if (keys == null || keys.isEmpty()) {
-            return;
-        }
+        // 获取今日所有文章的增量
+        String todayKey = "article:view:today";
+        Map<Object, Object> todayViews = redisTemplate.opsForHash().entries(todayKey);
 
-        for (String key : keys) {
-            if (key.contains("today") || key.contains("date")) {
-                continue; // 跳过今日和日期 key
-            }
+        for (Map.Entry<Object, Object> entry : todayViews.entrySet()) {
+            Long articleId = Long.valueOf((String) entry.getKey());
+            Long increment = Long.parseLong((String) entry.getValue());
 
-            Long articleId = Long.valueOf(key.replace("article:view:", ""));
-            String value = redisTemplate.opsForValue().get(key);
-
-            if (value != null) {
-                Long viewCount = Long.parseLong(value);
-                Article article = new Article();
-                article.setId(articleId);
-                article.setViewCount(viewCount.intValue());
+            // 数据库累加
+            Article article = articleMapper.selectById(articleId);
+            if (article != null) {
+                article.setViewCount(article.getViewCount() + increment.intValue());
                 articleMapper.updateById(article);
+                log.info("文章 {} 浏览量 +{}，当前 {}", articleId, increment, article.getViewCount());
             }
         }
 
-        log.info("浏览量同步完成");
+        // 清空今日数据
+        redisTemplate.delete(todayKey);
+        log.info("浏览量同步完成，共同步 {} 条", todayViews.size());
     }
 
     // 每天凌晨清理今日数据
